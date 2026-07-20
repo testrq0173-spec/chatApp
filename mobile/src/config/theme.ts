@@ -1,0 +1,85 @@
+export type ThemeMode = 'light' | 'dark';
+
+export const palette = {
+  indigo50: '#EEF2FF',
+  indigo100: '#E0E7FF',
+  indigo500: '#6366F1',
+  indigo600: '#4F46E5',
+  indigo700: '#4338CA',
+  cyan400: '#22D3EE',
+  cyan500: '#06B6D4',
+  gray50: '#F8FAFC',
+  gray100: '#F1F5F9',
+  gray200: '#E2E8F0',
+  gray300: '#CBD5E1',
+  gray400: '#94A3B8',
+  gray600: '#475569',
+  gray700: '#334155',
+  gray800: '#1E293B',
+  gray900: '#0F172A',
+  darkBg: '#0B0F19',
+  darkCard: '#151C2C',
+  darkInput: '#1E293B',
+  success: '#10B981',
+  danger: '#EF4444',
+  warning: '#F59E0B',
+};
+
+export const lightTheme = {
+  mode: 'light' as ThemeMode,
+  colors: {
+    primary: palette.indigo600,
+    secondary: palette.cyan500,
+    background: palette.gray50,
+    surface: '#FFFFFF',
+    card: '#FFFFFF',
+    text: palette.gray900,
+    textSecondary: palette.gray600,
+    border: palette.gray200,
+    inputBg: palette.gray100,
+    onlineStatus: palette.success,
+    error: palette.danger,
+    chatBubbleUser: palette.indigo600,
+    chatBubbleUserText: '#FFFFFF',
+    chatBubbleOther: palette.gray100,
+    chatBubbleOtherText: palette.gray900,
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+  },
+  borderRadius: {
+    sm: 6,
+    md: 12,
+    lg: 20,
+    full: 9999,
+  },
+};
+
+export const darkTheme = {
+  mode: 'dark' as ThemeMode,
+  colors: {
+    primary: palette.indigo500,
+    secondary: palette.cyan400,
+    background: palette.darkBg,
+    surface: palette.darkCard,
+    card: palette.darkCard,
+    text: '#F8FAFC',
+    textSecondary: palette.gray400,
+    border: '#1E293B',
+    inputBg: palette.darkInput,
+    onlineStatus: palette.success,
+    error: palette.danger,
+    chatBubbleUser: palette.indigo600,
+    chatBubbleUserText: '#FFFFFF',
+    chatBubbleOther: '#1E293B',
+    chatBubbleOtherText: '#F8FAFC',
+  },
+  spacing: lightTheme.spacing,
+  borderRadius: lightTheme.borderRadius,
+};
+
+export type Theme = typeof lightTheme;

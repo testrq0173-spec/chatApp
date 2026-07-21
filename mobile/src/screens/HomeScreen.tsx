@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,10 +7,14 @@ import {
   FlatList,
   Modal,
   TextInput,
+  ScrollView,
 } from 'react-native';
+import { SquarePen, Search, XCircle, MessageSquare, User, Users } from 'lucide-react-native';
 import { useThemeStore } from '../store/useThemeStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { Avatar } from '../components/Avatar';
+import { supabase } from '../lib/supabase';
+import { decryptText } from '../utils/crypto';
 
 interface Conversation {
   id: string;
@@ -24,14 +28,19 @@ interface Conversation {
 
 export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const theme = useThemeStore((state) => state.theme);
-  const toggleTheme = useThemeStore((state) => state.toggleTheme);
-  const mode = useThemeStore((state) => state.mode);
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
 
+  const [search, setSearch] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const [directName, setDirectName] = useState('');
   const [showDirectInput, setShowDirectInput] = useState(false);
+
+  const onlineUsers = [
+    { id: 'u1', name: 'Alex Rivera', isOnline: true },
+    { id: 'u2', name: 'Sarah Connor', isOnline: true },
+    { id: 'u3', name: 'Elena Rostova', isOnline: true },
+    { id: 'u4', name: 'Michael Scott', isOnline: true },
+  ];
 
   const [conversations, setConversations] = useState<Conversation[]>([
     {
@@ -46,7 +55,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     {
       id: 'chat-2',
       name: 'Pulse Core Devs',
-      lastMessage: 'Sarah: Socket event handling updated!',
+      lastMessage: 'Sarah: E2E Encryption and Supabase active!',
       time: '9:15 AM',
       unreadCount: 0,
       isOnline: false,
@@ -62,6 +71,45 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
       type: 'DIRECT',
     },
   ]);
+
+  useEffect(() => {
+    // Supabase Realtime channel for live messages across all chats
+    const channel = supabase
+      .channel('public:messages')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        async (payload) => {
+          const newMsg = payload.new;
+          if (newMsg) {
+            const decryptedText = await decryptText(newMsg.text || '');
+            setConversations((prev) =>
+              prev.map((c) => {
+                if (c.id === newMsg.chat_id) {
+                  return {
+                    ...c,
+                    lastMessage: decryptedText,
+                    time: 'Just now',
+                    unreadCount: c.unreadCount + 1,
+                  };
+                }
+                return c;
+              })
+            );
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const filteredConversations = conversations.filter((c) =>
+    c.name.toLowerCase().includes(search.toLowerCase()) ||
+    c.lastMessage.toLowerCase().includes(search.toLowerCase())
+  );
 
   const openChat = (chatId: string, recipientName: string) => {
     navigation.navigate('Chat', { chatId, recipientName, isOnline: true });
@@ -86,85 +134,102 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
     openChat(newChatId, newConv.name);
   };
 
-  const renderItem = ({ item }: { item: Conversation }) => (
-    <TouchableOpacity
-      style={[
-        styles.chatCard,
-        { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border },
-      ]}
-      onPress={() => openChat(item.id, item.name)}
-      activeOpacity={0.7}
-    >
-      <Avatar size={48} isOnline={item.isOnline} showStatus={item.type === 'DIRECT'} />
-      <View style={styles.chatInfo}>
-        <View style={styles.chatHeaderRow}>
-          <Text style={[styles.chatName, { color: theme.colors.text }]}>{item.name}</Text>
-          <Text style={[styles.chatTime, { color: theme.colors.textSecondary }]}>
-            {item.time}
-          </Text>
-        </View>
-        <View style={styles.chatSubRow}>
-          <Text
-            style={[styles.chatSnippet, { color: theme.colors.textSecondary }]}
-            numberOfLines={1}
-          >
-            {item.lastMessage}
-          </Text>
-          {item.unreadCount > 0 && (
-            <View style={[styles.badge, { backgroundColor: theme.colors.primary }]}>
-              <Text style={styles.badgeText}>{item.unreadCount}</Text>
-            </View>
-          )}
-        </View>
-      </View>
-    </TouchableOpacity>
-  );
-
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {/* Header */}
-      <View
-        style={[
-          styles.header,
-          { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border },
-        ]}
-      >
-        <View style={styles.userInfo}>
-          <Avatar size={40} isOnline={true} showStatus={true} />
-          <View style={styles.userText}>
-            <Text style={[styles.userName, { color: theme.colors.text }]}>
-              {user?.name || 'User'}
-            </Text>
-            <Text style={[styles.userStatus, { color: theme.colors.onlineStatus }]}>Online</Text>
+      {/* Top Header */}
+      <View style={[styles.header, { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border }]}>
+        <View style={styles.headerTitleRow}>
+          <Text style={[styles.appTitle, { color: theme.colors.text }]}>Chats</Text>
+          <View style={styles.headerIcons}>
+            <TouchableOpacity style={styles.iconBtn} onPress={() => setModalVisible(true)}>
+              <SquarePen size={22} color={theme.colors.primary} />
+            </TouchableOpacity>
           </View>
         </View>
-        <View style={styles.headerActions}>
-          <TouchableOpacity onPress={toggleTheme} style={styles.iconButton}>
-            <Text style={{ fontSize: 18 }}>{mode === 'dark' ? '☀️' : '🌙'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={logout} style={styles.iconButton}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: theme.colors.error }}>
-              Logout
-            </Text>
-          </TouchableOpacity>
+
+        {/* Search Bar */}
+        <View style={[styles.searchBox, { backgroundColor: theme.colors.inputBg }]}>
+          <Search size={18} color={theme.colors.textSecondary} style={{ marginRight: 8 }} />
+          <TextInput
+            style={[styles.searchInput, { color: theme.colors.text }]}
+            placeholder="Search chats..."
+            placeholderTextColor={theme.colors.textSecondary}
+            value={search}
+            onChangeText={setSearch}
+          />
+          {search ? (
+            <TouchableOpacity onPress={() => setSearch('')}>
+              <XCircle size={18} color={theme.colors.textSecondary} />
+            </TouchableOpacity>
+          ) : null}
         </View>
+      </View>
+
+      {/* Online Users Story Carousel */}
+      <View style={[styles.storySection, { borderBottomColor: theme.colors.border }]}>
+        <Text style={[styles.storyTitle, { color: theme.colors.textSecondary }]}>ACTIVE NOW</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storyList}>
+          {onlineUsers.map((u) => (
+            <TouchableOpacity
+              key={u.id}
+              style={styles.storyItem}
+              onPress={() => openChat(`chat-${u.id}`, u.name)}
+            >
+              <Avatar size={50} isOnline={true} showStatus={true} />
+              <Text style={[styles.storyName, { color: theme.colors.text }]} numberOfLines={1}>
+                {u.name.split(' ')[0]}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       </View>
 
       {/* Conversations List */}
       <FlatList
-        data={conversations}
+        data={filteredConversations}
         keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            style={[
+              styles.chatCard,
+              { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border },
+            ]}
+            onPress={() => openChat(item.id, item.name)}
+            activeOpacity={0.7}
+          >
+            <Avatar size={50} isOnline={item.isOnline} showStatus={item.type === 'DIRECT'} />
+            <View style={styles.chatInfo}>
+              <View style={styles.chatHeaderRow}>
+                <Text style={[styles.chatName, { color: theme.colors.text }]}>{item.name}</Text>
+                <Text style={[styles.chatTime, { color: theme.colors.textSecondary }]}>
+                  {item.time}
+                </Text>
+              </View>
+              <View style={styles.chatSubRow}>
+                <Text
+                  style={[styles.chatSnippet, { color: theme.colors.textSecondary }]}
+                  numberOfLines={1}
+                >
+                  {item.lastMessage}
+                </Text>
+                {item.unreadCount > 0 && (
+                  <View style={[styles.badge, { backgroundColor: theme.colors.primary }]}>
+                    <Text style={styles.badgeText}>{item.unreadCount}</Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          </TouchableOpacity>
+        )}
       />
 
-      {/* Floating Action Button (+) */}
+      {/* Floating Action Button */}
       <TouchableOpacity
         style={[styles.fab, { backgroundColor: theme.colors.primary }]}
         onPress={() => setModalVisible(true)}
         activeOpacity={0.85}
       >
-        <Text style={styles.fabIcon}>+</Text>
+        <MessageSquare size={24} color="#FFFFFF" />
       </TouchableOpacity>
 
       {/* New Chat Action Modal */}
@@ -191,7 +256,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
               { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
             ]}
           >
-            <Text style={[styles.modalTitle, { color: theme.colors.text }]}>New Chat</Text>
+            <Text style={[styles.modalTitle, { color: theme.colors.text }]}>New Conversation</Text>
 
             {!showDirectInput ? (
               <>
@@ -199,13 +264,11 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   style={[styles.optionBtn, { backgroundColor: theme.colors.background }]}
                   onPress={() => setShowDirectInput(true)}
                 >
-                  <Text style={{ fontSize: 20, marginRight: 12 }}>💬</Text>
+                  <User size={22} color={theme.colors.primary} style={{ marginRight: 14 }} />
                   <View>
-                    <Text style={[styles.optionTitle, { color: theme.colors.text }]}>
-                      New Direct Chat
-                    </Text>
+                    <Text style={[styles.optionTitle, { color: theme.colors.text }]}>New Direct Chat</Text>
                     <Text style={[styles.optionSub, { color: theme.colors.textSecondary }]}>
-                      Start messaging another user directly
+                      Message another user 1-on-1
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -217,13 +280,11 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                     navigation.navigate('CreateGroup');
                   }}
                 >
-                  <Text style={{ fontSize: 20, marginRight: 12 }}>👥</Text>
+                  <Users size={22} color={theme.colors.primary} style={{ marginRight: 14 }} />
                   <View>
-                    <Text style={[styles.optionTitle, { color: theme.colors.text }]}>
-                      New Group Chat
-                    </Text>
+                    <Text style={[styles.optionTitle, { color: theme.colors.text }]}>New Group Chat</Text>
                     <Text style={[styles.optionSub, { color: theme.colors.textSecondary }]}>
-                      Create a group with multiple members
+                      Create a team group with multiple members
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -231,7 +292,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
             ) : (
               <View style={{ width: '100%' }}>
                 <Text style={[styles.inputLabel, { color: theme.colors.textSecondary }]}>
-                  Enter recipient name or username:
+                  Enter user's name or email:
                 </Text>
                 <TextInput
                   style={[
@@ -252,7 +313,7 @@ export const HomeScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
                   style={[styles.startBtn, { backgroundColor: theme.colors.primary }]}
                   onPress={handleStartDirectChat}
                 >
-                  <Text style={styles.startBtnText}>Start Chat</Text>
+                  <Text style={styles.startBtnText}>Start Direct Messaging</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -268,50 +329,74 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    paddingHorizontal: 18,
+    paddingTop: 50,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+  },
+  headerTitleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 50,
-    paddingBottom: 14,
+    marginBottom: 12,
+  },
+  appTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  headerIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  iconBtn: {
+    padding: 6,
+    marginLeft: 10,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+  },
+  storySection: {
+    paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  userInfo: {
-    flexDirection: 'row',
+  storyTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginLeft: 18,
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  storyList: {
+    paddingHorizontal: 14,
+  },
+  storyItem: {
     alignItems: 'center',
+    marginHorizontal: 8,
+    width: 60,
   },
-  userText: {
-    marginLeft: 12,
-  },
-  userName: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  userStatus: {
+  storyName: {
     fontSize: 12,
-    fontWeight: '500',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconButton: {
-    padding: 8,
-    marginLeft: 8,
-  },
-  listContent: {
-    paddingVertical: 8,
+    marginTop: 4,
+    textAlign: 'center',
   },
   chatCard: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 14,
     borderBottomWidth: 1,
   },
   chatInfo: {
     flex: 1,
-    marginLeft: 12,
+    marginLeft: 14,
   },
   chatHeaderRow: {
     flexDirection: 'row',
@@ -338,7 +423,7 @@ const styles = StyleSheet.create({
   },
   badge: {
     borderRadius: 10,
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
     minWidth: 20,
     alignItems: 'center',
@@ -350,8 +435,8 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    bottom: 28,
-    right: 24,
+    bottom: 24,
+    right: 20,
     width: 56,
     height: 56,
     borderRadius: 28,
@@ -363,20 +448,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 4.5,
   },
-  fabIcon: {
-    color: '#FFFFFF',
-    fontSize: 32,
-    fontWeight: '300',
-    marginTop: -2,
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     borderWidth: 1,
     padding: 24,
     alignItems: 'flex-start',
@@ -391,7 +470,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     padding: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 12,
   },
   optionTitle: {
@@ -427,3 +506,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+

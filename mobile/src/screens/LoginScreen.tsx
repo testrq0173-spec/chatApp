@@ -4,6 +4,7 @@ import { useThemeStore } from '../store/useThemeStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
+import { supabase } from '../lib/supabase';
 
 export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
   const theme = useThemeStore((state) => state.theme);
@@ -21,17 +22,31 @@ export const LoginScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
 
     setLoading(true);
     try {
-      // Demo authentication state fallback for Phase 1 verification
-      const mockUser = {
-        id: 'user-demo-1',
-        name: 'Demo User',
-        username: emailOrUsername,
-        email: emailOrUsername.includes('@') ? emailOrUsername : `${emailOrUsername}@pulse.chat`,
+      const emailToUse = emailOrUsername.includes('@')
+        ? emailOrUsername.trim().toLowerCase()
+        : `${emailOrUsername.trim().toLowerCase()}@pulse.chat`;
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: emailToUse,
+        password,
+      });
+
+      if (error) {
+        Alert.alert('Login Failed', error.message || 'Invalid email or password');
+        return;
+      }
+
+      const userObj = {
+        id: data.user?.id || 'u-demo',
+        name: data.user?.user_metadata?.name || emailOrUsername.split('@')[0],
+        username: data.user?.user_metadata?.username || emailOrUsername,
+        email: data.user?.email || emailToUse,
         isOnline: true,
       };
-      setAuth(mockUser, 'demo_access_token', 'demo_refresh_token');
+
+      await setAuth(userObj, data.session?.access_token || 'token_' + Date.now(), data.session?.refresh_token || 'refresh_' + Date.now());
     } catch (e: any) {
-      Alert.alert('Login Failed', e.message || 'Server error');
+      Alert.alert('Login Error', e.message || 'Server connection error');
     } finally {
       setLoading(false);
     }

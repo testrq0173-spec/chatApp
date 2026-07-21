@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "955095324854",
+    "project_id": "chatapp-d03e9",
+    "storage_bucket": "chatapp-d03e9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:955095324854:android:74310e50296d839456ae17",
+        "android_client_info": {
+          "package_name": "com.pulsechat.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCt-BggdtrDcH1MYwQ58szDlMWbDlOut98"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

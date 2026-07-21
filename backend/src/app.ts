@@ -19,12 +19,12 @@ export const createApp = (): Application => {
   app.use(cors({ origin: config.corsOrigin, credentials: true }));
 
   // Rate Limiting
-  const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 200,
-    message: { success: false, message: 'Too many requests, please try again later.' },
-  });
-  app.use(limiter);
+  // const limiter = rateLimit({
+  //   windowMs: 15 * 60 * 1000,
+  //   max: 200,
+  //   message: { success: false, message: 'Too many requests, please try again later.' },
+  // });
+  // app.use(limiter);
 
   // Body Parsing & Logging
   app.use(express.json());

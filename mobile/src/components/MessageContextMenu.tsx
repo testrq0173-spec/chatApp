@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
+import { Undo2, Redo2, Pencil, Trash2, Flame } from 'lucide-react-native';
 import { useThemeStore } from '../store/useThemeStore';
 
 interface MessageContextMenuProps {
@@ -51,26 +52,31 @@ export const MessageContextMenu: React.FC<MessageContextMenuProps> = ({
           <View style={[styles.divider, { backgroundColor: theme.colors.border }]} />
 
           <TouchableOpacity style={styles.menuItem} onPress={() => { onReply(); onClose(); }}>
-            <Text style={[styles.menuText, { color: theme.colors.text }]}>↩️ Reply</Text>
+            <Undo2 size={18} color={theme.colors.text} style={{ marginRight: 12 }} />
+            <Text style={[styles.menuText, { color: theme.colors.text }]}>Reply</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.menuItem} onPress={() => { onForward(); onClose(); }}>
-            <Text style={[styles.menuText, { color: theme.colors.text }]}>↗️ Forward</Text>
+            <Redo2 size={18} color={theme.colors.text} style={{ marginRight: 12 }} />
+            <Text style={[styles.menuText, { color: theme.colors.text }]}>Forward</Text>
           </TouchableOpacity>
 
           {isMyMessage && onEdit && (
             <TouchableOpacity style={styles.menuItem} onPress={() => { onEdit(); onClose(); }}>
-              <Text style={[styles.menuText, { color: theme.colors.text }]}>✏️ Edit Message</Text>
+              <Pencil size={18} color={theme.colors.text} style={{ marginRight: 12 }} />
+              <Text style={[styles.menuText, { color: theme.colors.text }]}>Edit Message</Text>
             </TouchableOpacity>
           )}
 
           <TouchableOpacity style={styles.menuItem} onPress={() => { onDeleteForMe(); onClose(); }}>
-            <Text style={[styles.menuText, { color: theme.colors.error }]}>🗑️ Delete for Me</Text>
+            <Trash2 size={18} color={theme.colors.error} style={{ marginRight: 12 }} />
+            <Text style={[styles.menuText, { color: theme.colors.error }]}>Delete for Me</Text>
           </TouchableOpacity>
 
           {isMyMessage && onDeleteForEveryone && (
             <TouchableOpacity style={styles.menuItem} onPress={() => { onDeleteForEveryone(); onClose(); }}>
-              <Text style={[styles.menuText, { color: theme.colors.error }]}>🔥 Delete for Everyone</Text>
+              <Flame size={18} color={theme.colors.error} style={{ marginRight: 12 }} />
+              <Text style={[styles.menuText, { color: theme.colors.error }]}>Delete for Everyone</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -110,6 +116,8 @@ const styles = StyleSheet.create({
     marginVertical: 10,
   },
   menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingVertical: 12,
   },
   menuText: {
@@ -117,3 +125,4 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 });
+

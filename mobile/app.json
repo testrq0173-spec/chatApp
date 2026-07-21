@@ -13,9 +13,11 @@
       "backgroundColor": "#0F172A"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pulsechat.mobile"
     },
     "android": {
+      "package": "com.pulsechat.com",
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/logo.png",
         "backgroundColor": "#0F172A"
@@ -26,7 +28,8 @@
     },
     "plugins": [
       "expo-asset",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store"
     ]
   }
 }

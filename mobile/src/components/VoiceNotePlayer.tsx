@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Play, Pause } from 'lucide-react-native';
 import { useThemeStore } from '../store/useThemeStore';
 
 interface VoiceNotePlayerProps {
@@ -33,9 +34,11 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
           { backgroundColor: isMyMessage ? '#FFFFFF' : theme.colors.primary },
         ]}
       >
-        <Text style={[styles.playIcon, { color: isMyMessage ? theme.colors.primary : '#FFFFFF' }]}>
-          {isPlaying ? '⏸' : '▶'}
-        </Text>
+        {isPlaying ? (
+          <Pause size={18} color={isMyMessage ? theme.colors.primary : '#FFFFFF'} />
+        ) : (
+          <Play size={18} color={isMyMessage ? theme.colors.primary : '#FFFFFF'} style={{ marginLeft: 2 }} />
+        )}
       </TouchableOpacity>
 
       <View style={styles.trackContainer}>
@@ -48,15 +51,25 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
                 styles.waveBar,
                 {
                   height: h,
-                  backgroundColor: idx / 15 <= progress
-                    ? (isMyMessage ? '#FFFFFF' : theme.colors.primary)
-                    : (isMyMessage ? 'rgba(255,255,255,0.4)' : theme.colors.border),
+                  backgroundColor:
+                    idx / 15 <= progress
+                      ? isMyMessage
+                        ? '#FFFFFF'
+                        : theme.colors.primary
+                      : isMyMessage
+                      ? 'rgba(255,255,255,0.4)'
+                      : theme.colors.border,
                 },
               ]}
             />
           ))}
         </View>
-        <Text style={[styles.duration, { color: isMyMessage ? 'rgba(255,255,255,0.8)' : theme.colors.textSecondary }]}>
+        <Text
+          style={[
+            styles.duration,
+            { color: isMyMessage ? 'rgba(255,255,255,0.8)' : theme.colors.textSecondary },
+          ]}
+        >
           {formatDuration(durationSeconds)}
         </Text>
       </View>
@@ -79,10 +92,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 10,
   },
-  playIcon: {
-    fontSize: 14,
-    marginLeft: 2,
-  },
   trackContainer: {
     flex: 1,
   },
@@ -101,3 +110,4 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 });
+
